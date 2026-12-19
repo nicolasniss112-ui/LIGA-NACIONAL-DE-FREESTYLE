@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LNF — Liga Nacional de Freestyle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #09090b;
+      --bg-panel: #121215;
+      --bg-card: #18181d;
+      --bg-card-hover: #202027;
+      --border: #27272f;
+      --border-light: #363642;
+      --text-main: #f4f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --gold: #eab308;
+      --gold-dim: rgba(234, 179, 8, 0.14);
+      --gold-border: rgba(234, 179, 8, 0.4);
+      --serie-a: #eab308;
+      --serie-b: #38bdf8;
+      --serie-c: #fb923c;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Anton', sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* ================= VIEW SWITCHING ================= */
+    .view {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* ================= TELA 1: MAPA INTERATIVO ================= */
+    #map-view {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 55% 50%, #161821 0%, #09090b 78%);
+    }
+
+    .map-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    /* Painel Flutuante Superior Esquerdo */
+    .floating-control {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 390px;
+      max-width: calc(100vw - 40px);
+      background: rgba(18, 18, 21, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 18px;
+      z-index: 30;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      background: var(--gold);
+      color: #09090b;
+      font-family: 'Anton', sans-serif;
+      font-size: 1.35rem;
+      padding: 2px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .pill-counter {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Botão Destaque para Página Nacional */
+    .btn-nacional-nav {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(234, 179, 8, 0.08));
+      border: 1px solid var(--gold-border);
+      color: var(--text-main);
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-nacional-nav:hover {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.32), rgba(234, 179, 8, 0.15));
+      transform: translateY(-1px);
+    }
+
+    .btn-nacional-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .btn-nacional-left strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--gold);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-nacional-left small {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .btn-nacional-arrow {
+      background: var(--gold);
+      color: #09090b;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+
+    /* Busca e Filtro */
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1fr 125px;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-dark, .select-dark {
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .input-dark:focus, .select-dark:focus {
+      border-color: var(--gold);
+    }
+
+    .serie-filters {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .filter-chip {
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--border-light);
+      color: var(--text-main);
+    }
+
+    .filter-chip.active[data-serie="ALL"] {
+      background: #27272f;
+      color: #fff;
+      border-color: #52525b;
+    }
+    .filter-chip.active[data-serie="A"] {
+      background: rgba(234, 179, 8, 0.18);
+      color: var(--serie-a);
+      border-color: var(--serie-a);
+    }
+    .filter-chip.active[data-serie="B"] {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--serie-b);
+      border-color: var(--serie-b);
+    }
+    .filter-chip.active[data-serie="C"] {
+      background: rgba(251, 146, 60, 0.18);
+      color: var(--serie-c);
+      border-color: var(--serie-c);
+    }
+
+    /* Widget Inferior Esquerdo */
+    .floating-bottom-card {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 260px;
+      background: rgba(18, 18, 21, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 14px;
+      z-index: 25;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    }
+
+    .legend-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 7px;
+      color: var(--text-main);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 7px;
+    }
+
+    .status-banner-mini {
+      margin-top: 10px;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 7px 8px;
+      border-radius: 8px;
+    }
+
+    /* Área Central do Mapa */
+    .map-canvas {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 160px;
+    }
+
+    .brazil-stage {
+      position: relative;
+      width: 680px;
+      height: 680px;
+      max-width: 92vw;
+      max-height: 92vh;
+    }
+
+    .brazil-silhouette {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 40px rgba(0,0,0,0.85));
+    }
+
+    /* Pins dos Estados */
+    .uf-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #101014;
+      border: 2.5px solid var(--serie-a);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
+      z-index: 10;
+    }
+
+    .uf-pin[data-serie="A"] {
+      border-color: var(--serie-a);
+      box-shadow: 0 0 14px rgba(234, 179, 8, 0.35);
+    }
+    .uf-pin[data-serie="B"] {
+      border-color: var(--serie-b);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+    .uf-pin[data-serie="C"] {
+      border-color: var(--serie-c);
+      box-shadow: 0 0 14px rgba(251, 146, 60, 0.3);
+    }
+
+    .uf-pin:hover, .uf-pin.selected {
+      transform: translate(-50%, -50%) scale(1.25);
+      z-index: 20;
+      background: #1f1f27;
+    }
+
+    .uf-pin.dimmed {
+      opacity: 0.22;
+      transform: translate(-50%, -50%) scale(0.88);
+    }
+
+    .uf-pin-sigla {
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .uf-pin-serie {
+      font-size: 0.56rem;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-top: 1px;
+    }
+
+    /* Drawer Lateral Direito (Detalhes do Estadual) */
+    .state-drawer {
+      position: fixed;
+      top: 0;
+      right: -460px;
+      width: 440px;
+      max-width: 100vw;
+      height: 100vh;
+      background: #111115;
+      border-left: 1px solid var(--border-light);
+      z-index: 50;
+      transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .state-drawer.open {
+      right: 0;
+    }
+
+    .drawer-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      background: #16161b;
+    }
+
+    .drawer-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-A { background: rgba(234, 179, 8, 0.18); color: var(--serie-a); border: 1px solid rgba(234, 179, 8, 0.4); }
+    .badge-B { background: rgba(56, 189, 248, 0.18); color: var(--serie-b); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-C { background: rgba(251, 146, 60, 0.18); color: var(--serie-c); border: 1px solid rgba(251, 146, 60, 0.4); }
+
+    .drawer-title {
+      font-size: 1.55rem;
+      line-height: 1.1;
+    }
+
+    .drawer-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .btn-close-drawer {
+      background: #202027;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .drawer-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 14px 20px;
+      background: #0d0d10;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      text-align: center;
+    }
+
+    .metric-box span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-box strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      gap: 16px;
+      background: #141419;
+    }
+
+    .drawer-tab {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 12px 2px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .drawer-tab.active {
+      color: var(--gold);
+      border-bottom-color: var(--gold);
+    }
+
+    .drawer-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .pending-box {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-light);
+      border-radius: 12px;
+      padding: 22px 18px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .pending-tag {
+      display: inline-block;
+      background: var(--gold-dim);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .pending-box h4 {
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+
+    .pending-box p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .table-skeleton {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .table-skeleton th {
+      text-align: left;
+      color: var(--text-dim);
+      font-weight: 700;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+
+    .table-skeleton td {
+      padding: 10px 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text-muted);
+    }
+
+    .pos-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      background: #202028;
+    }
+
+    .pos-1 {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    /* ================= TELA 2: NACIONAL LNF ================= */
+    #nacional-view {
+      background: #0b0b0e;
+      padding-bottom: 64px;
+    }
+
+    .topbar-nacional {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 11, 14, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-back-map {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-back-map:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .nacional-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 24px 0;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--gold-border);
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-header-row h2 {
+      font-size: 1.85rem;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .section-header-row span {
+      font-size: 0.82rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* Divisões do Pódio (Séries A, B e C) */
+    .division-podium-block {
+      margin-bottom: 36px;
+    }
+
+    .division-label-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .division-label-bar h3 {
+      font-size: 1.25rem;
+      letter-spacing: 0.03em;
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .podium-grid {
+        grid-template-columns: 1fr;
+      }
+      .map-canvas {
+        padding-left: 0;
+      }
+    }
+
+    /* Cards Estilo BDA Awards / Destaque */
+    .podium-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .podium-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold-border);
+    }
+
+    .podium-card-visual {
+      position: relative;
+      height: 195px;
+      background: radial-gradient(circle at center, #262218 0%, #101014 85%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .podium-card.silver .podium-card-visual {
+      background: radial-gradient(circle at center, #1e2229 0%, #101014 85%);
+    }
+
+    .podium-card.bronze .podium-card-visual {
+      background: radial-gradient(circle at center, #271d18 0%, #101014 85%);
+    }
+
+    .ornate-frame {
+      width: 112px;
+      height: 112px;
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.15), inset 0 0 20px rgba(234, 179, 8, 0.2);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0d0d10;
+      position: relative;
+    }
+
+    .podium-card.silver .ornate-frame {
+      border-color: #cbd5e1;
+      box-shadow: 0 0 0 4px rgba(203, 213, 225, 0.12);
+    }
+
+    .podium-card.bronze .ornate-frame {
+      border-color: #d97706;
+      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.12);
+    }
+
+    .frame-rank {
+      font-family: 'Anton', sans-serif;
+      font-size: 1.9rem;
+      line-height: 1;
+      color: var(--gold);
+    }
+
+    .podium-card.silver .frame-rank { color: #e2e8f0; }
+    .podium-card.bronze .frame-rank { color: #f59e0b; }
+
+    .frame-status {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    .corner-tag-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-family: 'Anton', sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.05;
+      color: #fff;
+      opacity: 0.9;
+    }
+
+    .corner-tag-left span {
+      display: block;
+      color: var(--gold);
+      font-size: 0.78rem;
+    }
+
+    .corner-tag-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid var(--border-light);
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .podium-card-footer {
+      padding: 14px 16px;
+    }
+
+    .podium-card-title {
+      font-family: 'Anton', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .podium-card-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Lista Estilo Histórico de Noites (Confrontos por Ano) */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .history-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .history-row:hover {
+      border-color: var(--gold-border);
+    }
+
+    .history-row-header {
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      gap: 16px;
+    }
+
+    .history-row-title {
+      font-family: 'Anton', sans-serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.03em;
+      color: #fff;
+    }
+
+    .history-row-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .btn-confrontos-pill {
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-expand {
+      display: none;
+      padding: 0 22px 22px;
+      border-top: 1px solid var(--border);
+      background: #121216;
+    }
+
+    .history-row.expanded .history-expand {
+      display: block;
+    }
+
+    .bracket-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .bracket-preview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .stage-card h5 {
+      font-size: 0.85rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .stage-card p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ================= CORREÇÃO DE LAYOUT (mapa + painéis) ================= */
+    #map-view.active {
+      display: grid;
+      grid-template-columns: 410px minmax(0, 1fr);
+      height: 100vh;
+      overflow: hidden;
+    }
+    .map-sidebar {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 20px;
+      overflow-y: auto;
+      background: rgba(9, 9, 11, 0.55);
+      border-right: 1px solid var(--border);
+    }
+    .map-sidebar .floating-control,
+    .map-sidebar .floating-bottom-card {
+      position: static;
+      width: 100%;
+      max-width: none;
+    }
+    .map-sidebar .floating-bottom-card { margin-top: auto; }
+    .map-canvas {
+      position: relative;
+      inset: auto;
+      padding: 16px;
+      min-height: 0;
+    }
+    .brazil-stage {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brazil-silhouette {
+      width: 100%;
+      height: 100%;
+      max-width: 860px;
+      max-height: 100%;
+      filter: none;
+    }
+
+    .uf-shape {
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: fill 0.18s ease, stroke 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+    }
+    .uf-shape[data-serie="A"] { fill: rgba(234, 179, 8, 0.36);  stroke: rgba(234, 179, 8, 0.9); }
+    .uf-shape[data-serie="B"] { fill: rgba(56, 189, 248, 0.32); stroke: rgba(56, 189, 248, 0.9); }
+    .uf-shape[data-serie="C"] { fill: rgba(251, 146, 60, 0.36); stroke: rgba(251, 146, 60, 0.9); }
+    .uf-shape[data-serie="A"]:hover, .uf-shape[data-serie="A"].selected { fill: rgba(234, 179, 8, 0.6);  filter: drop-shadow(0 0 7px rgba(234, 179, 8, 0.7)); }
+    .uf-shape[data-serie="B"]:hover, .uf-shape[data-serie="B"].selected { fill: rgba(56, 189, 248, 0.55); filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.7)); }
+    .uf-shape[data-serie="C"]:hover, .uf-shape[data-serie="C"].selected { fill: rgba(251, 146, 60, 0.6);  filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.7)); }
+    .uf-shape.selected { stroke: #fff; stroke-width: 2.2; }
+    .uf-shape.dimmed { opacity: 0.16; }
+
+    .uf-lbl { pointer-events: none; transition: opacity 0.18s ease; }
+    .uf-lbl.dimmed { opacity: 0.16; }
+    .uf-lbl text {
+      fill: #fff;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: #0b0b0e;
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+    .uf-lbl.small text { font-size: 9.5px; stroke-width: 2.5px; }
+    .uf-lbl.call text { text-anchor: start; font-size: 12px; pointer-events: auto; cursor: pointer; }
+    .uf-lbl.call[data-serie="A"] text { fill: var(--serie-a); }
+    .uf-lbl.call[data-serie="B"] text { fill: var(--serie-b); }
+    .uf-lbl.call[data-serie="C"] text { fill: var(--serie-c); }
+    .uf-lbl.call line { stroke-width: 1; opacity: 0.7; }
+    .uf-lbl.call[data-serie="A"] line { stroke: var(--serie-a); }
+    .uf-lbl.call[data-serie="B"] line { stroke: var(--serie-b); }
+    .uf-lbl.call[data-serie="C"] line { stroke: var(--serie-c); }
+    .uf-lbl.badge circle { fill: #101014; stroke: var(--serie-a); stroke-width: 1.6; pointer-events: auto; cursor: pointer; }
+    .uf-lbl.badge text { font-size: 8.5px; stroke: none; }
+
+    @media (min-width: 961px) {
+      .map-canvas { transition: padding-right 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+      #map-view.drawer-open .map-canvas { padding-right: 456px; }
+    }
+
+    /* ================= RESPONSIVO ================= */
+    @media (max-width: 960px) {
+      #map-view.active {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+      }
+      .map-sidebar { display: contents; }
+      .map-sidebar .floating-control { order: 1; width: auto; margin: 14px 14px 0; }
+      .map-canvas { order: 2; padding: 10px 6px 14px; }
+      .map-sidebar .floating-bottom-card { order: 3; width: auto; margin: 0 14px 28px; }
+      .uf-lbl text { font-size: 16px; }
+      .uf-lbl.small text { font-size: 12.5px; }
+      .uf-lbl.call text { font-size: 16px; }
+      .uf-lbl.badge text { font-size: 10px; }
+      .brazil-stage { height: auto; }
+      .brazil-silhouette { height: auto; max-width: 100%; }
+      .topbar-nacional { padding: 12px 16px; }
+      .nacional-container { padding: 24px 16px 0; }
+      .section-header-row h2 { font-size: 1.45rem; }
+    }
+    @media (max-width: 480px) {
+      .map-sidebar { padding: 14px; }
+      .serie-filters { grid-template-columns: repeat(2, 1fr); }
+      .search-grid { grid-template-columns: 1fr; }
+      .drawer-metrics { padding: 12px 14px; }
+      .drawer-header, .drawer-body { padding: 16px; }
+      .drawer-tabs { padding: 0 14px; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TELA 1: MAPA INTERATIVO ==================== -->
+  <section id="map-view" class="view active">
+    <div class="map-grid-bg"></div>
+
+    <aside class="map-sidebar">
+    <!-- Painel Superior -->
+    <div class="floating-control">
+      <div class="brand-row">
+        <div class="brand-title">
+          <div class="logo-badge">LNF</div>
+          <div>
+            <h1>Mapa dos Estaduais</h1>
+            <span>Liga Nacional de Freestyle</span>
+          </div>
+        </div>
+        <div class="pill-counter">27 Estados</div>
+      </div>
+
+      <!-- Acesso Direto ao Nacional -->
+      <button class="btn-nacional-nav" onclick="switchView('nacional-view')">
+        <div class="btn-nacional-left">
+          <span style="font-size:1.25rem;">🏆</span>
+          <div>
+            <strong>NACIONAL LNF — PÓDIO & ANOS</strong>
+            <small>Campeões A/B/C e arquivo de confrontos</small>
+          </div>
+        </div>
+        <span class="btn-nacional-arrow">ABRIR →</span>
+      </button>
+
+      <!-- Busca por Estado -->
+      <div class="search-grid">
+        <input type="text" id="stateSearch" class="input-dark" placeholder="Buscar estado ou UF..." oninput="filterStates()">
+        <select id="stateDropdown" class="select-dark" onchange="selectStateFromDropdown(this.value)">
+          <option value="">Todos (27)</option>
+        </select>
+      </div>
+
+      <!-- Filtro de Divisão -->
+      <div class="serie-filters">
+        <button class="filter-chip active" data-serie="ALL" onclick="setSerieFilter('ALL', this)">Todas (27)</button>
+        <button class="filter-chip" data-serie="A" onclick="setSerieFilter('A', this)">Série A (9)</button>
+        <button class="filter-chip" data-serie="B" onclick="setSerieFilter('B', this)">Série B (9)</button>
+        <button class="filter-chip" data-serie="C" onclick="setSerieFilter('C', this)">Série C (9)</button>
+      </div>
+    </div>
+
+    <!-- Widget Inferior Esquerdo -->
+    <div class="floating-bottom-card">
+      <div class="legend-title">Divisões Estaduais (27 UFs)</div>
+      <div class="legend-item">
+        <span><i class="legend-dot" style="background: var(--serie-a);"></i>Série A</span>
+        <strong style="color: var(--serie-a);">9 Estados</strong>
+      </div>
+      <div class="legend-item">
+        <span><i class="legend-dot" style="background: var(--serie-b);"></i>Série B</span>
+        <strong style="color: var(--serie-b);">9 Estados</strong>
+      </div>
+      <div class="legend-item">
+        <span><i class="legend-dot" style="background: var(--serie-c);"></i>Série C</span>
+        <strong style="color: var(--serie-c);">9 Estados</strong>
+      </div>
+      <div class="status-banner-mini">
+        ELENCOS EM ESTUDO • STATUS PENDENTE
+      </div>
+    </div>
+
+    </aside>
+
+    <!-- Palco Central do Mapa -->
+    <div class="map-canvas">
+      <div class="brazil-stage" id="brazilStage">
+        <!-- Mapa do Brasil: 27 estados reais gerados via JS -->
+        <svg id="brazilSvg" class="brazil-silhouette" viewBox="0 0 640 570" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa do Brasil com os 27 estados"></svg>
+      </div>
+    </div>
+
+    <!-- Drawer Lateral de Informações do Estado -->
+    <aside id="stateDrawer" class="state-drawer">
+      <div class="drawer-header">
+        <div>
+          <span id="drawerBadge" class="drawer-badge badge-A">SÉRIE A</span>
+          <h2 id="drawerTitle" class="drawer-title font-display">SÃO PAULO (SP)</h2>
+          <p id="drawerSub" class="drawer-sub">Preliminar Estadual • Turno Único (N - 1 Rodadas)</p>
+        </div>
+        <button class="btn-close-drawer" onclick="closeDrawer()">✕</button>
+      </div>
+
+      <div class="drawer-metrics">
+        <div class="metric-box">
+          <span>Participantes</span>
+          <strong id="metricMcs">PENDENTE</strong>
+        </div>
+        <div class="metric-box">
+          <span>Rodadas</span>
+          <strong id="metricRounds">N - 1</strong>
+        </div>
+        <div class="metric-box">
+          <span>Vaga Nacional</span>
+          <strong style="color:#4ade80;">1º LUGAR</strong>
+        </div>
+      </div>
+
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" onclick="switchDrawerTab('tabela', this)">Classificação (3/2/1/0)</button>
+        <button class="drawer-tab" onclick="switchDrawerTab('rodadas', this)">Confrontos & Rodadas</button>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <!-- Conteúdo dinâmico via JS -->
+      </div>
+    </aside>
+  </section>
+
+  <!-- ==================== TELA 2: NACIONAL LNF ==================== -->
+  <section id="nacional-view" class="view">
+    <header class="topbar-nacional">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <button class="btn-back-map" onclick="switchView('map-view')">← Voltar ao Mapa (27 UFs)</button>
+        <div class="brand-title">
+          <div class="logo-badge">LNF</div>
+          <div>
+            <h1>Nacional LNF — Hall & Edições</h1>
+            <span>Classificatória Oficial • 2 Dias de Disputa</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Temporada:</span>
+        <select id="seasonSelect" class="select-dark" style="width:160px;" onchange="renderNacionalSeason(this.value)">
+          <option value="2026">Temporada 2026</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="nacional-container">
+      <!-- BLOCO 1: CARDS DE CAMPEÃO, VICE E 3º LUGAR (SÉRIES A, B E C) -->
+      <div class="section-header-row">
+        <div>
+          <h2 class="font-display">PÓDIO OFICIAL — SÉRIES A, B E C</h2>
+        </div>
+        <span id="seasonBadgeHeader">TEMPORADA INAUGURAL • AGUARDANDO ESTADUAIS</span>
+      </div>
+
+      <div id="podiumContainer"></div>
+
+      <!-- BLOCO 2: HISTÓRICO DE ANOS / CONFRONTOS -->
+      <div class="section-header-row" style="margin-top:48px;">
+        <div>
+          <h2 class="font-display">HISTÓRICO DE EDIÇÕES & CONFRONTOS</h2>
+        </div>
+        <span>CLIQUE PARA ACESSAR GRUPOS E MATA-MATA DO ANO</span>
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+    </main>
+  </section>
+
+  <script>
+    // ================= DADOS ESTRUTURAIS DAS 27 UFs (STATUS PENDENTE) =================
+    const STATES_DATA = [
+      // SÉRIE A (9)
+      { uf: 'MG', name: 'Minas Gerais', serie: 'A', x: 64, y: 62 },
+      { uf: 'BA', name: 'Bahia', serie: 'A', x: 73, y: 46 },
+      { uf: 'RJ', name: 'Rio de Janeiro', serie: 'A', x: 68, y: 71 },
+      { uf: 'DF', name: 'Distrito Federal', serie: 'A', x: 55, y: 53 },
+      { uf: 'ES', name: 'Espírito Santo', serie: 'A', x: 73, y: 65 },
+      { uf: 'CE', name: 'Ceará', serie: 'A', x: 78, y: 27 },
+      { uf: 'MS', name: 'Mato Grosso do Sul', serie: 'A', x: 43, y: 66 },
+      { uf: 'SP', name: 'São Paulo', serie: 'A', x: 57, y: 71 },
+      { uf: 'GO', name: 'Goiás', serie: 'A', x: 51, y: 56 },
+
+      // SÉRIE B (9)
+      { uf: 'RN', name: 'Rio Grande do Norte', serie: 'B', x: 85, y: 30 },
+      { uf: 'PE', name: 'Pernambuco', serie: 'B', x: 83, y: 36 },
+      { uf: 'PR', name: 'Paraná', serie: 'B', x: 51, y: 77 },
+      { uf: 'PB', name: 'Paraíba', serie: 'B', x: 87, y: 33 },
+      { uf: 'RS', name: 'Rio Grande do Sul', serie: 'B', x: 47, y: 89 },
+      { uf: 'PA', name: 'Pará', serie: 'B', x: 48, y: 26 },
+      { uf: 'AM', name: 'Amazonas', serie: 'B', x: 24, y: 27 },
+      { uf: 'PI', name: 'Piauí', serie: 'B', x: 70, y: 34 },
+      { uf: 'MT', name: 'Mato Grosso', serie: 'B', x: 41, y: 48 },
+
+      // SÉRIE C (9)
+      { uf: 'RO', name: 'Rondônia', serie: 'C', x: 25, y: 44 },
+      { uf: 'SC', name: 'Santa Catarina', serie: 'C', x: 52, y: 83 },
+      { uf: 'SE', name: 'Sergipe', serie: 'C', x: 81, y: 42 },
+      { uf: 'AC', name: 'Acre', serie: 'C', x: 13, y: 41 },
+      { uf: 'AL', name: 'Alagoas', serie: 'C', x: 84, y: 39 },
+      { uf: 'AP', name: 'Amapá', serie: 'C', x: 51, y: 12 },
+      { uf: 'MA', name: 'Maranhão', serie: 'C', x: 63, y: 28 },
+      { uf: 'RR', name: 'Roraima', serie: 'C', x: 28, y: 11 },
+      { uf: 'TO', name: 'Tocantins', serie: 'C', x: 57, y: 41 }
+    ];
+
+    // ================= GEOMETRIA DOS 27 ESTADOS (SVG simplificado) =================
+    const MAPA = {"RO":{"d":"M162.5 265.9L166.6 266.4L166.7 267.9L170.3 271.9L181.9 271.1L186.1 274.1L187.1 272.4L190.5 270.7L191.9 265.4L194.8 262.5L195.0 259.4L199.0 254.8L194.4 247.3L194.3 244.1L197.0 241.3L196.0 237.2L191.7 236.4L191.0 237.2L189.5 235.5L174.5 235.4L175.7 227.3L173.8 223.6L175.1 219.7L174.1 217.3L175.5 216.1L173.3 211.0L174.8 210.5L174.4 208.4L175.6 205.9L173.4 203.1L170.5 203.2L170.2 205.0L168.5 205.3L166.6 204.2L165.7 201.2L163.6 201.5L163.2 198.3L161.0 198.2L158.7 194.1L156.6 192.6L145.9 192.4L143.8 197.4L141.5 197.5L141.7 201.0L140.3 203.0L138.9 203.1L138.6 206.5L129.1 207.0L125.5 213.2L124.3 213.2L123.5 210.7L120.7 211.6L120.9 213.7L118.6 213.0L116.0 215.4L113.5 213.0L107.5 212.9L106.2 216.1L102.3 217.9L101.9 218.7L104.5 219.9L107.2 219.9L111.0 218.3L116.0 218.4L116.2 217.5L119.2 219.1L120.8 216.6L121.7 217.0L122.9 219.0L122.9 224.5L121.0 228.2L123.4 235.4L121.9 239.1L122.7 242.8L124.0 243.2L123.3 245.8L125.6 245.7L126.5 249.9L129.1 250.0L130.2 252.1L130.9 251.2L130.9 252.4L133.7 253.1L133.8 255.1L136.8 257.1L137.5 256.4L141.4 257.5L143.6 256.0L150.4 259.6L153.1 258.9L154.4 261.9L156.0 262.2L157.5 264.3L159.3 263.7Z","cx":156.7,"cy":234.4},"AC":{"d":"M97.4 216.7L76.6 207.8L57.2 190.6L22.3 186.4L5.5 180.1L6.9 182.8L3.2 183.5L3.9 185.1L3.0 186.6L7.1 189.6L5.9 191.4L7.9 193.1L9.1 197.7L11.9 199.4L11.8 201.6L14.4 202.9L17.4 206.9L17.0 209.2L13.6 212.9L25.4 214.1L26.9 215.9L26.6 217.7L28.2 218.4L27.9 221.3L41.2 220.9L51.1 213.1L49.7 215.1L50.5 218.0L49.3 218.8L49.4 235.6L50.7 234.7L53.7 236.6L58.8 234.5L61.9 235.3L66.0 234.6L75.0 235.7L75.6 237.7L78.0 237.2L82.2 235.0L84.7 231.0L87.4 230.5L89.5 231.4L93.7 226.7L98.5 225.3L104.3 220.6L104.5 219.9Z","cx":51.4,"cy":210.1},"AM":{"d":"M221.4 183.4L220.6 180.4L217.5 177.2L216.8 174.2L219.9 170.7L245.5 113.6L244.6 113.1L249.7 107.5L245.3 109.6L243.8 109.1L241.5 110.1L240.4 109.5L240.8 107.3L236.8 105.9L235.0 103.1L231.8 103.2L224.0 98.6L223.2 94.3L221.3 96.1L219.1 94.9L217.5 93.2L217.4 91.0L213.7 88.2L213.4 84.8L211.4 83.3L211.1 74.8L195.3 74.8L190.3 85.9L191.6 88.8L189.3 89.4L188.5 91.0L185.4 90.9L183.0 86.4L179.0 85.7L175.7 88.0L174.0 91.9L173.5 98.5L175.5 101.1L173.3 99.0L169.7 98.5L167.7 94.5L161.2 89.4L161.6 88.3L162.8 88.8L164.3 87.7L164.0 85.8L165.7 83.2L162.5 77.1L160.9 71.3L161.8 63.0L160.8 62.5L159.5 58.1L157.2 55.8L158.6 50.9L153.7 49.6L152.5 47.5L149.4 47.0L145.3 49.7L140.8 50.3L139.8 51.0L139.4 55.4L136.0 59.1L135.2 56.7L130.4 61.0L129.6 59.8L126.6 62.6L125.5 62.0L124.4 65.4L122.4 65.2L121.1 68.4L119.4 69.3L118.7 68.2L120.1 65.9L118.8 64.1L114.8 65.2L111.9 67.7L108.7 68.0L101.3 61.0L98.1 61.9L98.0 53.8L97.1 52.1L95.4 51.6L93.9 46.5L90.8 49.6L88.7 49.4L86.3 52.4L83.6 50.2L82.6 50.5L81.8 52.4L83.4 53.8L64.4 53.2L60.1 54.1L60.0 63.1L68.3 63.4L70.1 69.3L66.9 69.8L65.1 68.0L63.3 69.7L62.5 69.0L60.6 70.4L57.3 70.5L57.1 81.2L63.2 85.8L63.9 87.7L63.1 89.2L66.3 94.7L58.6 139.9L57.3 141.0L56.4 139.3L55.3 140.8L53.5 137.7L51.0 138.5L50.4 137.6L50.1 138.7L49.4 137.5L48.6 138.6L47.5 137.9L45.0 141.1L40.5 141.1L39.9 142.2L37.2 141.9L35.8 143.2L35.6 142.3L31.6 143.0L28.6 146.2L25.8 146.8L21.6 150.7L19.0 151.4L17.1 159.3L13.3 164.7L14.6 171.3L7.7 175.1L5.5 180.1L22.3 186.4L57.2 190.6L76.6 207.8L101.9 218.7L106.2 216.1L107.5 212.9L113.5 213.0L116.0 215.4L118.6 213.0L120.9 213.7L120.7 211.6L123.5 210.7L124.3 213.2L125.5 213.2L129.1 207.0L138.6 206.5L138.9 203.1L140.3 203.0L141.7 201.0L141.5 197.5L143.8 197.4L145.9 192.4L156.6 192.6L158.7 194.1L161.0 198.2L163.2 198.3L163.6 201.5L165.7 201.2L166.6 204.2L168.5 205.3L170.2 205.0L170.5 203.2L172.2 202.6L174.0 204.2L217.7 204.1L218.9 203.1L217.4 202.8L219.5 194.6L218.1 190.5L220.7 187.4Z","cx":131.7,"cy":137.9},"RR":{"d":"M138.1 28.7L139.1 31.6L137.6 33.8L140.9 39.6L139.9 42.9L148.1 44.2L148.8 43.5L149.5 47.2L152.5 47.5L153.7 49.6L158.6 50.9L157.2 55.8L159.5 58.1L160.8 62.5L161.8 63.0L160.9 71.3L162.5 77.1L165.7 83.2L164.0 85.8L164.3 87.7L162.8 88.8L161.6 88.3L161.2 89.4L167.7 94.5L169.7 98.5L173.3 99.0L175.5 101.1L173.5 98.5L174.0 91.9L175.7 88.0L179.0 85.7L183.0 86.4L185.4 90.9L188.5 91.0L189.3 89.4L191.6 88.8L190.3 85.9L195.3 74.8L211.1 74.8L211.2 60.5L206.2 58.7L202.2 53.9L200.1 53.5L200.7 52.1L199.2 51.4L199.7 46.0L197.3 44.8L196.2 41.4L196.5 34.5L198.6 30.4L197.6 27.6L200.4 25.7L202.5 22.2L199.6 18.8L200.4 16.1L198.6 14.7L193.6 14.0L195.5 11.3L196.3 6.2L194.0 3.6L189.9 4.6L185.9 4.0L187.7 8.2L185.6 10.5L183.5 11.2L182.1 14.1L177.6 13.8L178.1 14.9L175.0 15.6L174.3 17.8L172.1 17.6L169.2 19.9L168.5 18.8L166.2 20.3L161.9 18.9L160.6 21.2L157.9 21.0L158.0 26.1L156.8 25.2L155.0 27.0L151.4 23.8L151.7 22.2L148.6 21.7L148.5 23.3L147.4 23.6L145.1 21.1L145.1 22.7L142.8 22.1L141.2 23.3L138.4 19.6L133.0 20.0L129.7 17.3L129.5 18.9L133.9 24.4L136.7 25.7Z","cx":176.7,"cy":48.8},"PA":{"d":"M358.7 148.7L364.2 144.0L365.8 144.3L367.1 143.1L370.8 136.3L374.0 133.6L376.0 126.7L379.6 122.7L379.6 119.7L381.0 119.0L379.7 117.2L383.2 114.7L383.0 110.5L385.1 109.3L386.1 104.7L384.5 103.7L386.6 102.8L387.1 101.1L386.5 99.6L387.5 97.6L386.7 96.8L388.1 94.2L387.8 93.1L386.6 94.0L386.6 92.8L385.7 94.2L386.2 91.2L384.5 93.2L382.5 93.2L383.1 90.9L380.2 92.4L380.1 89.9L377.8 91.0L377.1 89.1L376.0 91.0L375.8 88.7L374.5 89.9L373.5 88.2L372.8 89.4L372.8 88.2L370.8 87.0L369.3 87.9L368.6 87.0L368.5 89.1L367.1 86.8L366.5 88.6L365.5 86.2L364.7 87.3L363.9 86.5L363.6 88.2L362.5 86.6L357.3 91.7L355.5 91.4L354.3 89.4L355.9 82.1L348.7 81.8L345.3 80.4L342.1 81.3L341.6 80.2L342.5 78.0L338.9 77.5L337.9 76.4L340.6 73.2L339.6 72.6L336.4 73.8L331.5 73.7L333.4 70.4L330.7 68.6L327.8 70.0L324.6 75.9L317.0 80.2L310.6 89.8L310.2 93.9L308.8 95.1L306.4 94.6L304.8 96.1L304.5 94.9L300.3 93.5L300.5 90.9L298.7 90.7L298.9 86.8L297.4 86.9L296.7 82.8L293.3 80.6L290.0 73.2L290.9 68.8L286.7 65.3L286.5 60.8L285.0 61.2L285.0 59.4L283.4 59.5L283.5 58.5L277.5 57.3L276.6 55.1L273.8 53.5L268.3 53.2L267.4 49.1L268.1 47.1L265.5 41.6L260.4 42.6L259.5 44.0L254.9 44.2L251.3 42.4L250.6 45.2L249.8 44.7L249.1 46.1L252.4 49.4L252.4 51.6L251.3 52.3L244.4 50.6L240.0 52.1L237.0 51.2L236.0 49.6L234.1 50.9L233.0 50.0L229.6 54.4L226.5 53.9L223.6 54.9L223.4 57.1L219.0 55.7L218.1 57.5L216.4 57.7L216.6 60.4L213.9 60.0L212.1 61.8L211.1 61.0L211.4 83.3L213.4 84.8L213.7 88.2L217.4 91.0L217.6 93.4L221.3 96.1L223.2 94.3L224.0 98.6L231.8 103.2L235.0 103.1L236.8 105.9L240.8 107.3L240.4 109.5L241.5 110.1L243.8 109.1L245.3 109.6L249.7 107.5L244.6 113.1L245.5 113.6L219.9 170.7L216.8 174.2L217.5 177.2L220.6 180.4L221.1 183.0L224.9 188.2L225.8 192.4L228.3 195.7L227.8 198.7L229.1 203.6L234.4 205.9L236.7 208.5L236.4 209.7L239.7 210.6L240.5 212.8L330.7 219.1L333.3 211.2L337.3 205.7L339.4 204.8L344.6 195.5L345.5 190.0L342.3 186.3L345.0 181.9L344.7 177.4L352.0 173.9L354.3 169.3L356.1 169.6L355.4 166.9L357.3 165.8L356.8 164.3L358.2 163.2L357.3 160.9L359.6 158.8L356.1 155.6L353.1 156.0L351.0 154.9Z","cx":291.4,"cy":135.4},"AP":{"d":"M324.4 47.9L319.4 33.8L318.8 22.9L317.5 22.6L316.1 17.8L311.2 14.2L311.0 20.6L301.4 33.8L298.6 42.5L293.7 47.3L288.6 47.3L289.2 46.2L287.7 44.9L284.8 46.3L281.8 44.6L276.0 47.4L269.5 45.3L268.4 43.2L266.5 43.9L268.1 47.1L267.4 49.1L268.3 53.2L273.8 53.5L276.6 55.1L277.5 57.3L283.5 58.5L283.4 59.5L285.0 59.4L285.0 61.2L286.5 60.8L286.7 65.3L290.9 68.8L290.0 73.2L293.3 80.6L296.7 82.8L297.4 86.9L298.9 86.8L298.7 90.7L300.5 90.9L300.3 93.5L304.5 94.9L305.2 96.2L306.4 94.6L308.8 95.1L310.3 93.7L310.6 89.8L317.0 80.2L324.6 75.9L327.8 70.0L332.4 67.6L335.3 64.1L334.9 54.4L331.5 52.6L327.7 52.6ZM327.6 48.4L326.6 49.9L327.9 51.9L329.4 50.5Z","cx":306.7,"cy":57.9},"TO":{"d":"M369.2 170.3L370.0 168.0L367.6 156.7L363.8 155.5L362.4 153.4L359.3 153.7L356.4 152.3L354.1 152.7L353.0 154.7L351.0 154.9L353.1 156.0L356.1 155.6L359.5 159.0L357.3 160.9L358.2 163.2L356.8 164.3L357.3 165.8L355.4 166.9L356.1 169.6L354.3 169.3L352.0 173.9L344.7 177.4L345.0 181.9L342.3 186.3L345.5 190.0L343.8 198.0L339.4 204.8L337.3 205.7L333.3 211.2L328.0 226.4L325.5 230.8L325.4 236.6L323.6 242.2L324.7 244.1L323.8 246.2L325.0 248.2L324.3 252.8L325.3 256.0L324.0 258.6L325.2 261.6L326.7 262.2L328.7 257.7L331.8 255.5L329.5 261.6L342.5 268.1L344.3 262.5L346.0 261.2L347.9 263.6L349.6 261.4L353.1 265.0L353.3 268.7L354.3 266.2L355.3 268.2L359.4 266.4L359.0 268.5L360.5 267.5L363.8 268.6L365.8 270.9L366.7 265.7L369.2 268.3L375.5 266.0L378.6 263.7L382.7 263.8L383.2 261.6L383.8 264.0L387.4 263.0L384.6 263.5L384.9 258.1L386.2 257.1L385.2 257.2L385.0 255.9L384.3 256.3L385.0 255.3L383.9 254.9L383.7 250.7L382.4 250.5L386.5 248.6L383.9 248.3L384.7 245.4L383.7 244.6L387.8 244.5L382.9 243.1L381.0 240.5L384.3 234.7L385.3 234.7L386.9 230.4L391.4 227.9L393.1 223.9L390.4 225.1L390.2 226.6L388.7 225.4L388.6 223.9L383.9 223.7L382.1 218.9L380.0 217.5L381.2 214.0L379.8 212.7L378.4 212.9L376.3 208.0L374.2 208.0L376.4 204.9L377.3 199.6L378.2 198.0L381.8 196.9L382.5 193.8L380.6 191.3L374.5 193.5L368.2 184.8L367.0 184.8L368.5 183.7L368.3 182.7L366.3 182.9L365.0 181.6L367.9 178.2Z","cx":356.8,"cy":223.5},"MA":{"d":"M361.0 146.8L351.0 154.9L353.0 154.7L354.1 152.7L356.4 152.3L359.3 153.7L362.4 153.4L363.5 155.3L368.3 157.4L370.0 168.0L367.9 178.2L364.8 181.3L366.3 182.9L368.3 182.7L368.5 183.7L367.0 184.8L368.2 184.8L374.5 193.5L380.5 191.3L382.3 192.7L381.8 196.9L378.1 198.1L376.3 201.8L376.4 204.9L374.2 208.0L376.3 208.0L378.4 212.9L379.8 212.7L381.2 214.0L380.0 217.5L382.1 218.9L383.9 223.7L388.6 223.9L389.7 225.0L392.0 213.9L390.4 211.9L389.0 206.0L392.2 201.4L396.4 188.1L403.7 185.2L405.3 183.7L407.0 184.1L408.8 181.8L412.4 180.1L415.8 175.2L420.5 174.2L424.6 176.3L430.2 175.1L431.5 173.8L432.7 168.9L429.3 165.0L429.0 158.9L432.8 154.9L433.1 152.6L431.0 146.6L432.4 142.6L430.5 138.8L434.0 134.5L434.8 131.0L437.2 127.8L441.4 127.5L442.4 125.2L445.0 124.0L446.9 120.8L446.0 119.5L446.9 117.6L440.6 116.7L440.5 117.9L439.5 117.8L426.0 111.9L423.7 112.3L424.0 114.0L423.1 113.1L420.8 114.5L419.7 113.8L421.5 112.8L421.7 110.7L415.2 117.9L412.9 118.0L416.1 115.0L416.1 112.9L412.4 114.1L411.3 115.2L410.7 120.6L408.2 121.9L407.2 121.1L407.9 117.1L410.4 113.6L409.7 113.2L411.6 111.9L410.2 109.2L407.9 111.3L407.1 110.9L409.8 107.8L408.7 107.4L409.9 106.9L408.3 103.4L406.2 104.1L406.9 103.2L405.6 102.8L407.8 101.6L406.8 100.7L404.1 101.5L404.7 98.7L403.2 99.6L403.4 100.8L401.4 99.3L398.0 101.3L398.5 99.9L397.4 99.5L398.6 99.1L398.6 97.6L396.1 99.6L397.1 97.1L395.6 98.2L395.2 96.8L393.9 96.8L394.1 94.6L393.2 96.7L392.8 94.4L390.8 95.8L390.8 93.5L389.6 95.7L389.2 93.5L386.9 96.0L386.8 102.6L384.5 103.7L386.1 104.7L385.1 109.3L383.0 110.5L383.2 114.7L379.7 117.2L381.0 119.0L379.6 119.7L379.6 122.7L374.6 129.4L374.0 133.6L370.8 136.3L370.0 139.2L366.7 143.7L364.2 144.0ZM409.9 117.5L407.7 120.9L408.5 121.8L409.9 120.8Z","cx":398.8,"cy":151.1},"PI":{"d":"M461.2 196.3L463.6 194.7L464.2 192.2L464.2 190.3L462.4 189.4L463.1 187.9L461.9 185.3L464.2 184.1L466.6 175.7L461.6 173.6L459.2 164.7L459.0 152.5L454.5 148.1L455.5 145.2L454.6 143.8L456.7 138.1L456.4 136.3L454.4 136.2L454.9 134.8L453.8 133.1L454.6 131.6L453.2 131.1L452.8 129.5L453.5 126.9L452.1 126.6L454.4 121.4L453.5 120.3L449.5 119.9L446.9 117.8L446.0 119.5L446.9 120.8L445.0 124.0L442.4 125.2L441.4 127.5L437.2 127.8L434.8 131.0L434.0 134.5L430.5 138.8L432.4 142.6L431.0 146.6L433.1 152.6L432.8 154.9L429.0 158.9L429.3 165.0L432.7 168.9L431.5 173.8L430.2 175.1L424.6 176.3L420.5 174.2L415.8 175.2L412.4 180.1L408.8 181.8L407.0 184.1L405.3 183.7L403.7 185.2L396.4 188.1L392.2 201.4L389.0 206.0L390.4 211.9L392.0 213.9L390.6 222.9L388.6 225.3L390.2 226.6L390.4 225.1L391.8 225.2L394.6 222.9L397.3 227.7L396.6 229.4L397.8 231.8L403.7 234.6L408.6 230.3L412.0 229.2L414.6 230.5L421.2 221.5L420.6 220.1L421.3 219.0L418.7 216.2L419.7 213.4L424.0 210.8L426.6 213.1L430.7 212.9L431.1 214.5L433.5 215.9L434.2 214.6L437.3 214.1L439.8 211.6L446.4 210.5L448.0 207.2L450.4 206.5L452.7 202.9L455.0 202.0L457.9 198.5L458.9 199.1L459.4 197.9L460.2 198.2Z","cx":430.8,"cy":184.1},"CE":{"d":"M466.6 118.7L454.2 119.8L453.5 120.7L454.4 122.6L452.1 126.6L453.5 126.9L452.8 129.5L453.2 131.1L454.6 131.6L453.8 133.1L454.9 134.8L454.4 136.2L456.4 136.3L454.5 148.1L459.0 152.5L459.2 164.7L460.9 168.7L460.8 171.5L461.8 173.8L466.6 175.7L464.5 183.0L466.3 183.8L468.1 182.8L470.5 184.0L475.8 183.3L477.9 185.4L479.2 185.2L479.0 186.7L483.7 188.9L484.2 190.7L486.0 190.6L490.2 186.6L491.9 182.6L489.9 181.2L490.1 179.2L488.8 178.4L490.8 175.4L490.0 174.2L492.1 170.0L491.0 169.8L491.3 168.2L493.1 165.4L495.1 165.5L497.0 163.5L498.7 160.4L498.2 159.5L500.7 157.1L504.3 148.9L509.6 147.5L508.6 145.7L505.0 144.6L499.2 139.2L492.8 131.5L490.3 131.1L482.0 124.5L473.2 119.6Z","cx":477.0,"cy":151.3},"RN":{"d":"M519.9 169.7L522.7 168.3L523.5 170.5L525.8 170.0L527.2 171.2L531.5 170.6L538.4 172.2L541.1 171.2L537.1 156.8L534.9 153.1L532.2 151.6L527.2 150.5L517.4 151.2L513.7 148.8L511.0 149.2L509.6 147.5L504.3 148.9L500.7 157.1L498.2 159.5L497.6 162.7L495.1 165.5L493.1 165.4L491.3 168.8L493.0 168.9L492.6 169.9L495.3 171.4L497.7 171.7L501.5 169.4L502.9 166.9L510.7 164.9L510.8 166.6L508.1 168.8L507.6 171.6L506.4 172.0L506.4 174.4L509.2 174.1L510.4 176.0L513.1 174.3L513.7 175.5L515.4 174.7L516.8 176.2L517.0 178.2L519.9 175.9L519.7 172.8L520.9 173.2L519.6 171.4Z","cx":517.6,"cy":161.9},"PB":{"d":"M505.2 185.5L506.3 183.7L509.3 182.4L512.8 184.0L513.3 185.4L510.4 187.6L510.9 189.8L508.2 192.4L510.4 192.2L510.9 195.2L513.2 197.1L518.2 194.4L518.4 192.1L520.7 191.6L521.0 190.1L523.4 190.3L523.9 189.4L526.9 190.1L533.3 187.9L533.9 185.4L537.0 183.9L539.7 184.2L541.2 186.2L543.1 186.4L543.5 180.7L541.1 171.2L538.4 172.2L531.5 170.6L527.7 171.3L525.8 170.0L523.5 170.5L522.7 168.3L521.5 168.4L519.6 170.7L520.9 173.2L519.7 172.8L519.9 175.8L517.0 178.2L516.8 176.2L515.4 174.7L513.7 175.5L513.1 174.3L510.4 176.0L509.2 174.1L506.4 174.4L507.9 169.1L510.9 166.4L509.9 164.6L502.9 166.9L501.5 169.4L497.7 171.7L495.3 171.4L492.6 169.9L493.0 168.9L491.8 169.1L490.0 174.2L490.8 175.5L488.8 177.2L490.1 179.2L489.9 181.2L491.9 182.6L489.4 187.4L491.1 189.3L494.4 188.2L495.5 190.4L497.0 189.6L498.2 190.4Z","cx":515.4,"cy":180.2},"PE":{"d":"M453.0 202.9L456.4 202.8L457.6 204.8L459.0 204.7L460.4 208.2L462.5 209.3L461.1 213.5L463.1 214.0L467.0 212.2L468.3 207.9L469.9 208.6L472.3 207.7L473.2 204.6L475.9 204.2L476.0 202.2L480.3 200.4L481.7 201.0L482.4 202.9L488.3 204.1L490.2 206.8L491.4 204.6L492.7 204.9L492.6 207.1L495.3 207.6L496.0 211.8L499.6 209.2L502.7 204.9L503.5 206.9L507.4 207.1L509.9 210.4L511.9 210.6L513.7 212.5L514.9 210.9L518.5 211.9L528.3 205.0L530.4 205.9L534.2 204.4L538.6 205.8L542.9 192.7L543.4 187.4L539.7 184.2L537.3 183.8L533.9 185.4L533.3 187.9L526.9 190.1L523.9 189.4L523.4 190.3L521.0 190.1L520.7 191.6L518.4 192.1L518.2 194.4L513.2 197.1L510.9 195.2L510.4 192.2L508.2 192.4L511.0 189.6L510.8 186.7L513.3 185.4L509.9 182.4L506.3 183.7L502.8 188.0L501.3 187.8L498.2 190.4L497.0 189.6L495.5 190.4L494.4 188.2L491.1 189.3L489.4 187.4L486.0 190.6L484.2 190.7L483.7 188.9L479.0 186.7L479.2 185.2L477.9 185.4L475.8 183.3L470.5 184.0L468.1 182.8L466.3 183.8L464.5 183.0L461.9 185.4L463.1 187.9L462.4 189.4L464.3 190.7L463.6 194.7Z","cx":499.3,"cy":197.4},"AL":{"d":"M499.1 209.3L498.0 209.5L496.0 211.8L496.6 212.6L496.5 213.0L498.2 213.4L499.2 213.9L499.5 214.6L500.8 214.8L502.3 216.2L503.3 216.1L505.2 217.6L508.3 218.4L509.5 219.2L509.7 219.8L510.9 219.8L512.2 221.1L513.5 221.1L514.3 223.3L517.0 225.1L518.3 225.0L519.0 225.8L519.1 227.3L520.7 227.2L521.5 228.5L523.1 225.3L526.3 222.4L529.5 217.5L531.1 216.6L531.7 215.2L535.8 210.7L538.6 205.8L538.3 205.5L534.5 204.8L534.2 204.4L533.2 204.5L530.4 205.9L529.7 204.9L529.0 205.2L528.3 205.0L525.2 206.4L525.4 207.3L523.2 208.5L523.2 209.4L521.9 210.2L520.9 210.1L520.2 210.5L519.0 211.2L519.1 211.8L518.5 211.9L516.4 210.9L515.4 211.2L514.9 210.9L514.3 211.3L513.8 212.5L512.8 211.6L512.3 211.6L511.9 210.6L510.8 211.0L510.9 210.5L510.4 210.1L509.9 210.4L509.7 209.6L507.4 207.1L505.8 206.5L504.3 207.1L503.5 206.9L503.8 206.7L502.7 204.9L501.7 205.5L501.5 206.7L501.0 207.6Z","cx":518.3,"cy":214.4},"SE":{"d":"M514.2 223.1L513.6 221.2L512.2 221.1L510.9 219.8L509.9 219.9L508.3 218.4L505.2 217.6L503.3 216.1L502.3 216.2L500.8 214.8L499.3 214.4L498.5 215.4L498.6 216.1L499.2 216.3L498.7 217.0L499.3 218.8L499.4 220.2L500.1 220.5L500.6 220.1L501.7 221.9L502.3 222.0L502.0 222.9L502.8 224.7L502.5 225.5L502.9 226.2L501.5 226.8L501.3 227.5L501.9 228.6L501.5 229.3L502.0 229.9L501.9 231.1L500.6 231.6L500.1 232.1L498.7 231.3L496.5 231.5L495.9 233.1L496.2 234.4L496.8 234.8L497.0 235.5L497.9 235.9L498.5 238.1L499.6 238.5L499.2 239.7L499.6 241.1L501.4 241.9L501.2 242.3L501.9 243.0L503.8 243.7L504.4 243.0L505.1 243.5L505.9 243.5L508.6 241.8L509.5 239.7L514.9 232.2L518.8 229.5L521.4 228.4L520.7 227.2L519.1 227.3L519.0 225.8L518.3 225.0L517.0 225.1Z","cx":507.0,"cy":229.7},"BA":{"d":"M480.6 200.6L476.0 202.2L475.9 204.2L473.2 204.6L472.3 207.7L469.9 208.6L468.3 207.9L467.0 212.2L463.1 214.0L461.1 213.5L462.5 209.3L460.6 208.5L459.3 205.0L457.6 204.8L456.4 202.8L452.7 202.9L450.4 206.5L448.0 207.2L446.4 210.5L439.8 211.6L437.3 214.1L434.2 214.6L433.5 215.9L431.1 214.5L430.7 212.9L426.6 213.1L423.6 210.8L418.6 214.9L419.5 217.9L421.3 219.0L420.6 220.1L421.2 221.5L419.8 222.5L417.7 227.4L416.2 227.2L414.7 230.4L412.0 229.2L408.6 230.3L403.7 234.6L399.4 233.1L396.8 230.3L397.3 227.7L394.4 222.9L392.8 223.6L393.1 225.0L391.7 226.0L391.4 227.9L386.9 230.4L385.3 234.7L384.3 234.7L381.0 240.5L382.9 243.1L387.8 244.5L383.7 244.6L384.7 245.4L383.9 248.3L386.5 248.6L382.4 250.6L383.7 250.7L383.9 254.9L385.0 255.3L384.3 256.3L385.0 255.9L385.2 257.2L386.2 257.1L384.9 258.1L384.6 263.5L387.5 263.1L384.4 265.6L384.6 268.5L388.0 268.4L385.5 270.3L385.6 272.4L386.7 272.8L385.4 273.9L385.3 277.7L386.4 280.6L390.2 283.5L388.7 285.2L388.4 291.0L389.4 292.4L387.3 295.6L387.9 296.5L389.5 294.8L392.8 294.3L399.9 289.1L401.6 289.1L408.7 283.3L413.6 281.8L419.5 283.3L418.2 287.8L423.0 290.1L427.9 287.8L431.2 288.6L439.2 294.1L441.7 294.0L443.0 295.4L446.9 294.2L453.0 299.9L453.4 303.4L456.0 303.8L458.4 302.0L460.5 302.0L464.0 304.2L468.5 304.2L469.3 305.6L472.9 307.0L473.7 308.6L469.5 315.3L467.8 315.4L467.1 318.3L468.2 318.5L467.8 319.9L464.9 319.7L463.1 327.1L468.6 331.8L468.7 335.3L476.3 340.4L478.9 335.4L483.6 331.2L482.6 323.6L487.5 304.9L484.6 288.6L486.5 277.6L485.5 274.8L487.0 273.3L486.1 267.9L490.4 264.4L494.7 263.4L498.6 259.0L508.4 241.9L505.9 243.5L501.9 243.0L499.6 241.1L499.6 238.5L496.2 234.4L496.4 231.5L500.1 232.1L501.9 231.1L501.3 227.5L502.9 226.2L502.8 224.7L502.2 221.8L499.3 220.0L498.5 215.4L499.3 214.2L496.5 213.0L495.1 207.3L492.6 207.1L492.8 205.1L491.8 204.5L490.2 206.8L488.3 204.1L482.4 202.9Z","cx":448.0,"cy":256.7},"MG":{"d":"M365.8 340.7L362.0 342.7L357.6 340.3L357.1 341.1L353.6 340.2L350.1 341.0L348.5 339.9L346.5 341.5L344.7 341.5L342.2 344.8L340.2 342.6L336.8 344.7L333.5 344.1L329.5 345.6L326.8 349.0L326.4 351.3L322.5 354.0L321.7 355.8L322.4 356.8L320.5 356.8L321.0 358.1L319.4 360.4L320.0 365.4L327.3 361.0L329.1 362.3L335.3 363.4L340.1 362.8L341.6 363.9L344.1 363.7L343.3 365.6L344.5 368.5L346.7 366.3L347.8 366.6L348.0 369.7L349.0 370.4L349.9 366.5L357.9 366.2L358.2 364.5L359.9 366.2L361.7 364.6L362.8 365.9L363.3 364.0L365.5 363.8L366.4 364.8L368.8 363.6L371.6 366.5L371.2 370.6L373.8 373.3L371.9 376.8L373.2 378.2L375.0 384.4L379.8 383.6L381.9 385.1L381.8 387.2L379.4 390.4L380.5 392.9L379.0 393.8L380.6 394.6L379.0 397.1L379.8 398.6L383.4 400.4L383.5 402.2L382.4 402.7L384.4 403.5L384.2 405.6L386.9 404.9L387.0 405.9L390.2 404.3L391.8 405.0L392.9 403.5L391.5 402.8L393.1 402.0L392.9 401.0L393.6 402.0L396.2 401.1L397.2 402.0L401.5 399.6L410.6 396.3L413.3 396.5L419.6 393.6L426.9 392.8L429.3 394.0L440.5 388.6L439.1 387.2L440.6 385.4L441.3 381.0L443.0 378.9L442.1 378.0L444.4 377.5L446.8 373.3L446.2 369.1L447.5 367.1L452.7 366.8L453.8 363.2L455.4 362.5L455.6 359.5L457.4 358.0L457.3 356.8L458.7 356.4L459.0 352.6L456.9 350.2L457.7 349.5L454.6 347.8L454.7 347.0L459.1 347.2L458.7 345.4L457.2 344.6L457.6 342.1L455.4 341.8L455.7 340.0L457.2 337.9L461.1 337.8L459.6 335.2L462.0 335.9L464.5 334.0L468.7 335.3L468.6 331.8L463.1 327.1L464.2 325.3L463.8 322.2L465.1 319.5L467.8 319.9L468.2 318.5L467.1 318.3L467.8 315.4L469.5 315.3L473.7 308.6L472.9 307.0L469.3 305.6L468.5 304.2L464.0 304.2L462.1 302.3L461.1 302.9L458.4 302.0L456.0 303.8L453.4 303.4L453.0 299.9L446.9 294.2L443.0 295.4L441.7 294.0L439.2 294.1L431.2 288.6L427.9 287.8L423.0 290.1L418.5 288.1L419.5 283.3L416.6 282.2L412.2 281.9L408.7 283.3L401.6 289.1L399.9 289.1L392.8 294.3L389.5 294.8L388.2 296.5L387.3 295.6L389.3 293.3L388.9 291.3L385.0 291.7L384.5 290.1L382.0 288.5L381.2 289.8L381.9 293.6L377.5 292.9L376.2 293.6L376.0 296.0L377.4 297.4L375.9 300.7L377.2 301.6L377.8 305.3L373.3 306.0L370.3 308.9L370.7 310.3L368.8 314.2L371.7 316.5L373.4 321.5L370.3 323.7L369.1 326.2L368.1 325.9L367.7 327.7L371.5 330.0L370.0 333.1L371.3 336.4Z","cx":407.3,"cy":342.1},"ES":{"d":"M454.2 363.3L452.2 367.1L447.5 367.1L446.1 369.5L446.8 373.3L445.8 374.9L448.1 376.5L448.0 380.2L456.7 381.5L458.5 382.7L461.3 376.5L463.0 376.1L466.1 372.7L469.0 367.2L469.7 363.4L474.3 359.1L475.4 356.5L475.2 345.7L476.2 340.2L467.0 334.5L464.5 334.0L462.0 335.9L460.6 334.9L459.3 335.4L461.1 337.8L457.2 337.9L455.4 341.8L457.6 342.1L457.2 344.6L458.7 345.4L459.1 347.2L454.6 347.3L457.7 349.5L457.0 350.6L458.7 352.0L459.2 354.3Z","cx":462.5,"cy":358.1},"RJ":{"d":"M407.7 405.7L405.6 406.7L404.3 410.2L406.6 412.2L409.4 411.1L408.4 410.3L407.5 411.2L407.9 409.8L406.7 410.3L407.1 408.0L410.5 407.3L410.7 406.3L411.9 405.9L411.5 407.2L413.9 407.7L418.7 405.6L422.7 408.0L427.7 406.8L428.1 405.6L426.5 403.8L429.2 402.4L430.0 403.3L428.5 406.1L429.8 406.6L439.2 406.1L443.9 406.9L443.7 405.6L446.0 403.6L444.3 402.8L444.7 400.3L448.9 396.7L458.1 392.8L456.9 385.7L458.5 382.7L456.7 381.5L448.0 380.2L448.1 376.5L445.9 375.1L444.4 377.5L442.1 378.0L443.0 378.9L441.3 381.0L440.6 385.4L439.1 387.2L440.4 388.6L428.5 394.3L428.5 393.1L426.9 392.8L419.6 393.6L413.3 396.5L410.6 396.3L405.5 398.3L407.8 401.4L411.3 400.9L414.3 402.4L412.9 404.5ZM411.7 410.0L415.3 409.3L413.3 408.3Z","cx":435.1,"cy":395.4},"SP":{"d":"M379.4 390.4L381.8 387.2L381.9 385.1L379.8 383.6L375.0 384.4L373.2 378.2L371.9 376.8L373.8 373.3L371.2 370.6L371.6 366.5L368.8 363.6L366.4 364.8L365.5 363.8L363.3 364.0L362.8 365.9L361.7 364.6L359.9 366.2L358.2 364.5L357.9 366.2L349.9 366.5L349.0 370.4L348.0 369.7L347.6 366.4L345.2 368.6L344.2 368.2L343.3 365.6L343.9 363.6L335.3 363.4L329.1 362.3L327.3 361.0L320.4 364.7L318.2 368.4L315.3 369.2L311.9 373.2L311.4 377.6L307.9 380.4L308.0 383.5L306.6 385.6L304.9 386.2L305.4 388.1L301.0 394.2L290.9 401.4L291.2 402.1L293.5 400.8L296.6 401.6L298.1 400.8L299.2 401.7L302.8 401.5L303.1 402.3L304.7 400.1L310.1 402.2L316.3 402.2L321.5 404.1L322.8 406.3L334.0 405.5L335.0 407.7L338.2 409.3L340.0 417.0L339.2 419.2L344.8 426.2L343.3 430.7L353.1 430.8L354.5 431.9L353.1 435.7L353.7 436.7L355.7 435.3L356.8 436.5L357.9 435.2L358.7 438.3L361.1 438.8L360.1 439.9L362.6 437.8L364.0 434.7L375.1 427.2L377.7 424.1L383.7 420.8L385.1 421.9L387.2 419.0L389.8 418.0L396.8 418.9L397.2 415.9L401.6 414.3L404.0 411.8L406.6 412.2L404.3 410.2L405.6 406.7L412.9 404.5L414.3 402.4L411.3 400.9L407.8 401.4L405.4 398.5L397.2 402.0L396.2 401.1L393.6 402.0L392.9 401.0L393.1 402.0L391.5 402.8L392.9 403.5L391.8 405.0L390.2 404.3L387.0 405.9L386.9 404.9L384.2 405.6L384.4 403.5L382.4 402.7L383.5 402.2L383.4 400.4L379.8 398.6L379.0 397.1L380.6 394.6L379.0 393.8L380.5 392.9ZM398.8 419.4L399.5 418.0L398.2 417.3L396.4 420.0L399.3 420.8Z","cx":351.3,"cy":396.5},"PR":{"d":"M345.8 431.0L343.3 430.7L344.8 426.2L339.2 419.2L340.0 417.0L339.1 416.1L339.6 412.9L338.6 410.0L337.4 408.4L335.0 407.7L334.0 405.5L322.8 406.3L321.5 404.1L316.3 402.2L310.1 402.2L304.7 400.1L303.1 402.3L302.8 401.5L299.2 401.7L298.1 400.8L296.3 401.7L292.8 400.8L284.9 405.4L282.2 411.8L278.8 413.6L277.2 420.6L273.9 423.2L275.0 426.6L272.2 436.3L272.7 437.9L270.1 442.1L270.4 444.0L272.6 445.5L273.3 444.1L276.2 443.9L275.8 443.3L277.2 442.6L277.2 444.4L277.6 443.5L280.1 444.4L280.9 449.4L284.8 454.0L288.5 453.3L291.1 455.4L296.0 454.7L303.6 456.2L308.0 458.4L313.0 458.1L314.3 460.0L316.8 458.6L315.9 455.8L316.6 454.5L318.9 453.1L321.4 453.9L323.9 453.3L325.9 449.8L329.2 451.7L330.4 450.2L331.3 450.9L334.6 449.9L339.9 453.2L345.3 449.8L353.2 449.5L355.5 444.6L361.1 438.8L358.7 438.3L357.9 435.2L356.8 436.5L355.7 435.3L353.7 436.7L353.1 435.7L354.5 431.9L353.1 430.8Z","cx":311.5,"cy":430.3},"SC":{"d":"M300.1 456.1L296.0 454.7L291.1 455.4L288.5 453.3L285.6 454.1L283.6 453.4L282.0 458.9L283.1 463.3L280.9 466.5L285.6 467.0L285.5 466.0L287.3 465.4L288.1 467.2L291.3 466.4L291.9 465.3L292.6 467.3L294.5 466.5L296.7 468.2L300.2 467.2L301.0 468.4L303.0 467.9L303.1 468.8L303.9 468.0L306.9 469.5L306.1 469.8L307.7 471.5L311.3 471.1L318.9 476.0L325.2 484.0L331.7 485.5L332.1 484.5L332.5 485.3L337.0 485.0L338.0 487.2L334.7 488.7L334.2 494.3L331.8 495.5L333.2 497.7L332.2 496.4L334.4 495.5L337.8 497.3L343.4 491.1L350.9 486.0L353.1 476.3L354.7 475.3L356.4 470.4L354.1 469.9L352.9 468.0L354.8 467.0L354.4 465.7L353.0 465.7L353.3 461.1L351.9 459.6L354.4 453.2L353.1 451.7L353.2 449.5L345.3 449.8L339.9 453.2L334.6 449.9L331.3 450.9L330.4 450.2L329.2 451.7L325.9 449.8L323.9 453.3L321.4 453.9L318.9 453.1L316.6 454.5L315.9 455.8L316.8 458.6L314.3 460.0L313.0 458.1L308.0 458.4L303.6 456.2Z","cx":327.2,"cy":467.6},"RS":{"d":"M279.3 534.8L282.4 536.9L284.4 541.9L290.0 544.9L295.6 541.6L296.2 540.8L294.9 540.3L295.7 538.3L297.6 537.6L296.7 539.9L298.1 543.2L296.1 547.6L294.5 548.5L292.4 546.4L290.5 547.0L288.8 551.3L286.5 551.8L286.4 556.8L285.0 559.1L287.3 560.4L295.1 554.1L299.1 548.5L302.2 540.3L304.9 537.8L305.0 536.4L304.0 536.9L305.1 536.0L302.9 536.6L304.6 535.2L302.7 536.2L304.6 534.7L302.8 533.7L303.1 531.9L305.8 531.1L307.2 525.8L311.2 525.1L311.5 523.2L313.9 522.5L313.1 520.3L314.9 519.4L314.7 516.1L315.6 516.2L316.1 518.4L316.1 514.2L317.3 512.8L317.9 514.0L318.7 512.1L315.9 511.3L315.9 507.0L316.7 509.6L319.6 510.8L319.2 512.5L321.0 513.2L321.2 511.6L324.5 511.2L325.5 509.7L326.4 510.8L325.9 513.8L324.8 513.4L325.2 511.6L325.1 512.5L323.7 512.2L324.1 517.6L320.4 519.7L320.3 521.8L317.6 522.3L317.8 525.3L316.4 528.1L314.1 528.2L314.0 530.0L313.4 529.3L308.1 533.6L304.9 533.1L306.1 534.6L305.1 537.5L321.7 524.4L329.0 514.4L333.6 503.7L337.8 497.3L334.4 495.5L332.2 496.4L333.2 497.7L331.7 496.1L334.2 494.3L334.7 488.7L338.0 487.2L337.0 485.0L332.5 485.3L332.1 484.5L331.7 485.5L330.4 484.5L326.3 484.5L323.0 480.5L321.8 480.3L321.0 478.0L313.3 472.1L312.2 472.4L310.6 470.9L307.7 471.5L306.1 469.8L306.9 469.5L303.9 468.0L303.1 468.8L303.0 467.9L301.0 468.4L300.2 467.2L296.7 468.2L294.5 466.5L292.6 467.3L291.9 465.3L291.3 466.4L288.1 467.2L287.3 465.4L283.6 467.2L283.1 466.4L279.3 466.3L277.5 468.4L276.0 467.9L274.7 470.5L272.9 469.9L271.4 471.3L270.6 470.6L269.2 472.3L267.5 471.7L265.7 475.1L263.7 475.3L264.3 476.3L262.0 476.3L258.7 479.7L254.2 481.8L255.6 483.1L255.2 484.4L252.7 483.5L252.6 485.2L250.9 485.6L250.8 487.1L247.0 489.7L245.2 493.7L242.9 494.4L239.7 499.6L233.3 504.3L230.8 508.5L228.3 509.6L230.0 511.0L234.2 511.1L236.3 508.1L239.7 508.3L250.7 518.1L251.0 522.4L255.6 520.6L256.8 518.8L260.0 521.7L261.4 524.8L263.8 526.0L264.8 525.1L267.1 527.5L270.5 527.7L272.4 530.5L277.3 534.5Z","cx":288.0,"cy":502.7},"MS":{"d":"M286.8 335.5L281.7 335.6L279.3 334.4L280.6 331.3L282.7 330.7L282.7 324.6L278.1 328.2L277.5 330.1L274.4 330.7L270.6 328.0L266.7 330.2L262.9 330.6L249.5 323.7L245.0 326.0L240.9 325.7L236.6 331.8L231.0 334.2L227.8 331.5L227.4 329.0L226.3 329.4L229.3 337.5L231.0 338.9L229.5 339.0L226.7 348.4L227.6 350.0L226.4 350.4L221.6 360.7L225.4 363.7L221.1 366.5L223.5 370.5L223.6 374.1L225.2 374.5L224.0 375.4L225.5 376.1L224.5 377.0L225.9 377.7L224.5 382.4L225.5 383.2L223.9 385.9L225.1 388.3L223.9 390.5L224.6 391.1L223.3 393.3L226.1 394.8L228.8 394.1L229.2 395.2L237.3 395.9L239.4 397.0L241.5 395.8L242.2 396.5L244.0 394.1L245.6 393.8L248.1 396.6L253.2 396.8L256.4 402.0L255.6 404.9L256.6 409.1L257.6 409.8L257.4 415.9L258.8 417.1L258.7 420.1L260.0 421.2L265.6 420.8L269.4 418.6L272.6 419.9L274.7 422.2L277.0 420.8L278.8 413.6L282.2 411.8L284.0 406.3L300.6 394.7L305.4 388.1L305.1 385.8L306.6 385.6L308.0 383.5L307.9 380.4L311.4 377.6L311.9 373.2L315.3 369.2L319.0 367.7L320.0 365.5L319.4 360.2L321.0 357.8L319.2 354.6L305.1 349.2L298.9 345.0L293.6 344.7L292.9 343.3L295.7 340.5L291.4 340.4L290.4 336.8L291.4 336.1Z","cx":267.0,"cy":368.8},"MT":{"d":"M247.3 212.8L240.5 212.8L239.7 210.6L236.4 209.7L236.7 208.5L234.4 205.9L229.1 203.6L227.8 198.7L228.3 195.7L225.8 192.4L223.8 186.1L221.5 183.5L220.7 187.4L218.1 190.5L219.5 194.6L217.4 202.8L218.9 203.1L217.7 204.1L174.0 204.2L175.6 205.9L174.4 208.4L174.8 210.5L173.3 211.0L175.5 216.1L174.1 217.3L175.1 219.7L173.8 223.6L175.7 227.3L174.5 235.4L189.5 235.5L191.0 237.2L191.7 236.4L196.0 237.2L197.0 240.4L194.3 243.9L194.2 245.8L197.3 253.4L199.0 254.8L195.0 259.4L194.8 262.5L191.9 265.4L190.5 270.7L186.0 274.0L189.3 275.5L190.6 278.3L189.1 281.1L192.1 287.3L192.5 294.1L187.9 294.1L192.6 299.5L193.5 310.8L217.5 311.6L219.0 310.8L218.8 314.0L216.9 317.1L217.9 323.9L222.8 328.3L225.1 327.7L227.2 328.9L227.8 331.5L231.0 334.2L236.6 331.8L240.9 325.7L245.0 326.0L249.5 323.7L263.1 330.6L266.7 330.2L270.6 328.0L273.9 330.7L277.5 330.1L278.1 328.2L282.7 324.6L282.7 330.7L280.6 331.3L279.3 334.4L285.7 336.1L286.4 335.4L291.4 336.1L289.1 331.2L289.4 325.5L292.2 319.4L295.4 317.6L296.0 315.5L297.4 314.9L296.8 311.3L301.7 308.0L302.7 305.5L307.9 304.5L310.4 299.7L311.0 295.3L312.7 293.6L315.4 292.3L316.3 293.4L318.8 291.6L320.5 286.0L320.3 282.6L321.1 280.1L322.3 279.6L321.7 274.7L325.4 268.7L325.4 265.1L326.9 262.5L325.2 261.6L324.1 259.1L325.3 256.0L324.3 252.8L325.0 248.2L323.8 246.2L324.7 244.1L323.6 241.8L325.4 236.6L325.5 230.8L330.7 219.1Z","cx":252.2,"cy":263.4},"GO":{"d":"M358.1 302.2L358.6 299.9L369.4 299.9L370.8 301.3L369.9 305.4L370.8 307.5L373.3 306.0L377.8 305.3L377.2 301.6L375.9 300.7L377.4 297.4L376.0 296.0L376.2 293.6L377.5 292.9L381.9 293.6L381.2 289.8L382.0 288.5L386.0 291.9L387.8 291.8L388.9 289.8L388.7 285.2L390.2 283.5L385.9 280.0L385.1 275.5L386.7 272.8L385.6 272.4L385.5 270.3L388.0 268.4L384.9 268.7L384.4 267.8L385.2 264.5L387.5 263.1L383.8 264.0L383.2 261.6L382.7 263.8L378.6 263.7L375.5 266.0L369.2 268.3L366.7 265.7L365.8 270.9L363.8 268.6L360.5 267.5L359.0 268.5L359.4 266.4L355.3 268.2L354.3 266.2L353.3 268.7L353.1 265.0L349.7 261.4L347.9 263.6L346.0 261.2L342.7 265.5L342.5 268.1L329.8 261.8L331.4 255.7L327.2 260.1L325.4 265.1L325.4 268.7L321.7 274.7L322.3 279.6L321.1 280.1L320.3 282.6L320.5 286.0L318.8 291.6L316.3 293.4L315.4 292.3L312.7 293.6L311.0 295.3L310.4 299.7L307.9 304.5L302.7 305.5L301.7 308.0L296.8 311.3L297.4 314.9L296.0 315.5L295.4 317.6L292.2 319.4L289.4 325.5L289.1 331.2L291.5 335.4L290.4 336.8L291.0 340.1L295.7 340.5L292.9 343.3L293.2 344.3L300.0 345.5L301.6 347.4L318.7 354.2L322.1 357.0L322.5 354.0L326.4 351.3L326.8 349.0L329.7 345.4L332.7 345.2L333.5 344.1L336.8 344.7L340.2 342.6L342.2 344.8L344.7 341.5L346.5 341.5L348.5 339.9L350.1 341.0L353.6 340.2L357.1 341.1L357.6 340.3L362.0 342.7L364.8 341.5L366.7 339.1L371.3 336.4L370.0 333.1L371.5 330.0L370.7 328.8L368.2 328.6L367.7 326.9L373.4 320.9L371.7 316.5L368.8 314.2L370.9 307.7L357.5 307.7Z","cx":339.0,"cy":307.6},"DF":{"d":"M361.2 307.7L370.9 307.7L370.0 306.7L370.1 304.5L370.8 303.3L370.7 301.1L369.4 300.5L369.4 299.9L358.6 299.9L358.6 301.6L358.1 301.9L358.1 302.5L358.5 303.4L357.4 304.8L357.9 306.4L357.5 307.7Z","cx":364.2,"cy":303.9}};
+    // Estados pequenos da costa leste: rótulo fora do mapa, com linha de ligação
+    const CALLOUT = { RN: [586, 150], PB: [586, 172], PE: [586, 194], AL: [586, 216], SE: [586, 238], ES: [532, 354], RJ: [496, 404] };
+    const SERIE_COR = { A: '#eab308', B: '#38bdf8', C: '#fb923c' };
+
+    let activeSerieFilter = 'ALL';
+    let selectedState = null;
+    let currentDrawerTab = 'tabela';
+
+    // Inicializar Pins e Dropdown
+    function initMap() {
+      const stage = document.getElementById('brazilStage');
+      const dropdown = document.getElementById('stateDropdown');
+
+      const sorted = [...STATES_DATA].sort((a, b) => a.name.localeCompare(b.name));
+      sorted.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.uf;
+        opt.textContent = `${st.uf} — ${st.name} (Série ${st.serie})`;
+        dropdown.appendChild(opt);
+      });
+
+      const svg = document.getElementById('brazilSvg');
+      let shapes = '', labels = '';
+      STATES_DATA.forEach(st => {
+        const g = MAPA[st.uf];
+        shapes += `<path class="uf-shape" id="pin-${st.uf}" data-uf="${st.uf}" data-serie="${st.serie}" d="${g.d}"><title>${st.name} (${st.uf}) — Série ${st.serie}</title></path>`;
+        if (CALLOUT[st.uf]) {
+          const [tx, ty] = CALLOUT[st.uf];
+          labels += `<g class="uf-lbl call" id="lbl-${st.uf}" data-serie="${st.serie}"><line x1="${g.cx}" y1="${g.cy}" x2="${tx - 4}" y2="${ty}"/><text data-uf="${st.uf}" x="${tx}" y="${ty}">${st.uf}</text></g>`;
+        } else if (st.uf === 'DF') {
+          labels += `<g class="uf-lbl badge" id="lbl-DF" data-serie="A"><circle data-uf="DF" cx="${g.cx}" cy="${g.cy}" r="9"/><text x="${g.cx}" y="${g.cy + 0.5}">DF</text></g>`;
+        } else {
+          const pequeno = ['AP', 'SC', 'SE', 'AL'].includes(st.uf) ? ' small' : '';
+          labels += `<g class="uf-lbl${pequeno}" id="lbl-${st.uf}" data-serie="${st.serie}"><text x="${g.cx}" y="${g.cy}">${st.uf}</text></g>`;
+        }
+      });
+      svg.innerHTML = shapes + labels;
+      svg.addEventListener('click', e => {
+        const alvo = e.target.closest('[data-uf]');
+        if (alvo) openStateDrawer(alvo.dataset.uf);
+      });
+    }
+
+    function setSerieFilter(serie, btn) {
+      activeSerieFilter = serie;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      filterStates();
+    }
+
+    // busca sem diferenciar acentos ("sao" encontra "São Paulo")
+    const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    function filterStates() {
+      const term = semAcento(document.getElementById('stateSearch').value.trim());
+      STATES_DATA.forEach(st => {
+        const pin = document.getElementById(`pin-${st.uf}`);
+        const lbl = document.getElementById(`lbl-${st.uf}`);
+        const matchSerie = activeSerieFilter === 'ALL' || st.serie === activeSerieFilter;
+        const matchText = !term || semAcento(st.uf).includes(term) || semAcento(st.name).includes(term);
+        const dim = !(matchSerie && matchText);
+        pin.classList.toggle('dimmed', dim);
+        if (lbl) lbl.classList.toggle('dimmed', dim);
+      });
+    }
+
+    function selectStateFromDropdown(uf) {
+      if (!uf) return;
+      openStateDrawer(uf);
+    }
+
+    function openStateDrawer(uf) {
+      const st = STATES_DATA.find(item => item.uf === uf);
+      if (!st) return;
+
+      selectedState = st;
+      document.querySelectorAll('.uf-shape').forEach(p => p.classList.remove('selected'));
+      const activePin = document.getElementById(`pin-${uf}`);
+      if (activePin) activePin.classList.add('selected');
+
+      const badge = document.getElementById('drawerBadge');
+      badge.className = `drawer-badge badge-${st.serie}`;
+      badge.textContent = `SÉRIE ${st.serie} • ESTADUAL LNF`;
+
+      document.getElementById('drawerTitle').textContent = `${st.name} (${st.uf})`;
+      document.getElementById('drawerSub').textContent = `Sistema Dinâmico: N participantes → N - 1 rodadas`;
+
+      renderDrawerContent();
+      document.getElementById('stateDrawer').classList.add('open');
+      document.getElementById('map-view').classList.add('drawer-open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('stateDrawer').classList.remove('open');
+      document.getElementById('map-view').classList.remove('drawer-open');
+      document.querySelectorAll('.uf-shape').forEach(p => p.classList.remove('selected'));
+    }
+
+    function switchDrawerTab(tab, btn) {
+      currentDrawerTab = tab;
+      document.querySelectorAll('.drawer-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderDrawerContent();
+    }
+
+    function renderDrawerContent() {
+      const body = document.getElementById('drawerBody');
+      if (!selectedState) return;
+
+      if (currentDrawerTab === 'tabela') {
+        body.innerHTML = `
+          <div class="pending-box">
+            <span class="pending-tag">ELENCO PENDENTE</span>
+            <h4>Aguardando Fechamento da Base de ${selectedState.name}</h4>
+            <p>Assim que o elenco oficial de <strong>${selectedState.uf}</strong> for definido, a tabela será gerada automaticamente com todas as vagas e pontuação (3 / 2 / 1 / 0 pts).</p>
+          </div>
+
+          <table class="table-skeleton">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>MC</th>
+                <th>J</th>
+                <th>VD</th>
+                <th>VDe</th>
+                <th>PTS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pos-pill pos-1">1º</span></td>
+                <td><em>Vaga Classificatória Nacional (${selectedState.uf})</em></td>
+                <td>0</td><td>0</td><td>0</td><td><strong>0</strong></td>
+              </tr>
+              <tr>
+                <td><span class="pos-pill">2º</span></td>
+                <td><em>Participante Pendente</em></td>
+                <td>0</td><td>0</td><td>0</td><td>0</td>
+              </tr>
+              <tr>
+                <td><span class="pos-pill">3º</span></td>
+                <td><em>Participante Pendente</em></td>
+                <td>0</td><td>0</td><td>0</td><td>0</td>
+              </tr>
+              <tr>
+                <td><span class="pos-pill">4º</span></td>
+                <td><em>Participante Pendente</em></td>
+                <td>0</td><td>0</td><td>0</td><td>0</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="pending-box">
+            <span class="pending-tag">CALENDÁRIO DINÂMICO (N - 1)</span>
+            <h4>Rodadas de ${selectedState.name} em Stand-by</h4>
+            <p>O número de rodadas do estadual de <strong>${selectedState.uf}</strong> será calculado automaticamente conforme a quantidade final de MCs confirmados no estado (turno único, todos contra todos).</p>
+          </div>
+          <div class="stage-card">
+            <h5>Regra de Pontuação Oficial</h5>
+            <p>
+              • <strong>Vitória Direta:</strong> 3 pontos<br>
+              • <strong>Vitória no Desempate (3º Round):</strong> 2 pontos<br>
+              • <strong>Derrota no Desempate:</strong> 1 ponto<br>
+              • <strong>Derrota Direta:</strong> 0 pontos
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    // ================= TELA 2: NACIONAL LNF =================
+    const NACIONAL_SEASONS = {
+      '2026': {
+        label: 'TEMPORADA 2026 • STATUS PENDENTE',
+        divisions: [
+          {
+            serie: 'A',
+            name: 'SÉRIE A — ELITE NACIONAL',
+            badgeClass: 'badge-A',
+            podium: [
+              { rank: '1º', role: 'CAMPEÃO NACIONAL', tag: 'TÍTULO MÁXIMO', style: 'gold' },
+              { rank: '2º', role: 'VICE-CAMPEÃO', tag: 'PRATA LNF', style: 'silver' },
+              { rank: '3º', role: '3º LUGAR', tag: 'BRONZE LNF', style: 'bronze' }
+            ]
+          },
+          {
+            serie: 'B',
+            name: 'SÉRIE B — DIVISÃO DE ACESSO',
+            badgeClass: 'badge-B',
+            podium: [
+              { rank: '1º', role: 'CAMPEÃO SÉRIE B', tag: 'ACESSO SÉRIE A', style: 'gold' },
+              { rank: '2º', role: 'VICE-CAMPEÃO', tag: 'ACESSO SÉRIE A', style: 'silver' },
+              { rank: '3º', role: '3º LUGAR', tag: 'ACESSO SÉRIE A', style: 'bronze' }
+            ]
+          },
+          {
+            serie: 'C',
+            name: 'SÉRIE C — DIVISÃO DE BASE NACIONAL',
+            badgeClass: 'badge-C',
+            podium: [
+              { rank: '1º', role: 'CAMPEÃO SÉRIE C', tag: 'ACESSO SÉRIE B', style: 'gold' },
+              { rank: '2º', role: 'VICE-CAMPEÃO', tag: 'ACESSO SÉRIE B', style: 'silver' },
+              { rank: '3º', role: '3º LUGAR', tag: 'ACESSO SÉRIE B', style: 'bronze' }
+            ]
+          }
+        ],
+        editions: [
+          {
+            id: 'nac-2026-d1',
+            title: 'NACIONAL LNF 2026 — DIA 1 (FASE DE GRUPOS)',
+            meta: 'Séries A, B e C • 27 Campeões Estaduais • Grupo A (4 UFs) & Grupo B (5 UFs)',
+            countLabel: 'CONFRONTOS PENDENTES',
+            day1Info: 'Grupo A (4 campeões estaduais — 3 rodadas) e Grupo B (5 campeões estaduais — 4 rodadas). O 4º colocado do Grupo A e os 4º e 5º colocados do Grupo B são rebaixados na divisão (exceto na Série C).',
+            day2Info: 'Os 3 melhores de cada grupo avançam ao Dia 2: 1ºA e 1ºB direto nas Semifinais; 2ºA x 3ºB e 2ºB x 3ºA nas Quartas de Final.'
+          },
+          {
+            id: 'nac-2026-d2',
+            title: 'NACIONAL LNF 2026 — DIA 2 (MATA-MATA & FINAIS)',
+            meta: 'Séries A, B e C • Quartas, Semifinais, Disputa de 3º Lugar e Grande Final',
+            countLabel: 'CHAVE PENDENTE',
+            day1Info: 'Definido após o encerramento dos Grupos A e B no Dia 1 em cada uma das três séries.',
+            day2Info: 'Disputa em eliminatória simples valendo os títulos nacionais e as 3 vagas de acesso nas Séries B e C.'
+          }
+        ]
+      }
+    };
+
+    function renderNacionalSeason(year) {
+      const data = NACIONAL_SEASONS[year];
+      if (!data) return;
+
+      document.getElementById('seasonBadgeHeader').textContent = data.label;
+
+      const podiumContainer = document.getElementById('podiumContainer');
+      podiumContainer.innerHTML = data.divisions.map(div => `
+        <div class="division-podium-block">
+          <div class="division-label-bar">
+            <span class="drawer-badge ${div.badgeClass}" style="margin:0;">SÉRIE ${div.serie}</span>
+            <h3 class="font-display">${div.name}</h3>
+          </div>
+          <div class="podium-grid">
+            ${div.podium.map(card => `
+              <article class="podium-card ${card.style}">
+                <div class="podium-card-visual">
+                  <div class="corner-tag-left">LNF<span>${year}</span></div>
+                  <div class="corner-tag-right">${card.tag}</div>
+                  <div class="ornate-frame">
+                    <span class="frame-rank">${card.rank}</span>
+                    <span class="frame-status">PENDENTE</span>
+                  </div>
+                </div>
+                <div class="podium-card-footer">
+                  <div class="podium-card-title">${card.role} • SÉRIE ${div.serie}</div>
+                  <div class="podium-card-meta">
+                    <span>MC / UF: A definir</span>
+                    <span style="color:var(--gold); font-weight:700;">LNF ${year}</span>
+                  </div>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      const historyList = document.getElementById('historyList');
+      historyList.innerHTML = data.editions.map(ed => `
+        <div class="history-row" id="${ed.id}">
+          <div class="history-row-header" onclick="toggleHistoryRow('${ed.id}')">
+            <div>
+              <div class="history-row-title">${ed.title}</div>
+              <div class="history-row-sub">${ed.meta}</div>
+            </div>
+            <div class="btn-confrontos-pill">
+              <span>${ed.countLabel}</span>
+              <span>→</span>
+            </div>
+          </div>
+          <div class="history-expand">
+            <div class="bracket-preview-grid">
+              <div class="stage-card">
+                <h5>Estrutura Dia 1 — Grupos</h5>
+                <p>${ed.day1Info}</p>
+              </div>
+              <div class="stage-card">
+                <h5>Estrutura Dia 2 — Mata-Mata</h5>
+                <p>${ed.day2Info}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleHistoryRow(id) {
+      const row = document.getElementById(id);
+      if (row) row.classList.toggle('expanded');
+    }
+
+    // ================= NAVEGAÇÃO ENTRE TELAS =================
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    // Inicialização
+    initMap();
+    renderNacionalSeason('2026');
+  </script>
+</body>
+</html>
